@@ -1,0 +1,41 @@
+{
+  "name": "@meudojo/api",
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/http/server.ts",
+    "build": "tsup",
+    "start": "node dist/server.js"
+  },
+  "private": true,
+  "main": "src/http/server.ts",
+  "types": "src/http/server.ts",
+  "dependencies": {
+    "@fastify/cors": "^11.1.0",
+    "@fastify/jwt": "^9.0.1",
+    "@fastify/swagger": "^9.1.0",
+    "@fastify/swagger-ui": "^5.0.1",
+    "@meudojo/auth": "workspace:*",
+    "@meudojo/env": "workspace:*",
+    "@prisma/client": "^6.1.0",
+    "bcryptjs": "^2.4.3",
+    "fastify": "^5.5.0",
+    "fastify-plugin": "^5.0.1",
+    "fastify-type-provider-zod": "^4.0.2",
+    "prisma": "^6.1.0",
+    "socket.io": "^4.7.5",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@meudojo/eslint-config": "workspace:*",
+    "@meudojo/prettier": "workspace:*",
+    "@meudojo/tsconfig": "workspace:*",
+    "@types/node": "^20",
+    "@types/socket.io": "^3.0.2",
+    "tsup": "^8.5.0",
+    "tsx": "^4.20.4"
+  },
+  "eslintConfig": {
+    "extends": "@meudojo/eslint-config/node"
+  },
+  "prettier": "@meudojo/prettier"
+}

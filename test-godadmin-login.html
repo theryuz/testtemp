@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test GODADMIN Login</title>
+</head>
+<body>
+    <h1>Test GODADMIN Login and User Creation</h1>
+    <div id="result"></div>
+    
+    <script>
+        async function testGodAdminLogin() {
+            const resultDiv = document.getElementById('result');
+            
+            try {
+                // 1. Login com GODADMIN
+                resultDiv.innerHTML += '<p>🔐 Fazendo login como GODADMIN...</p>';
+                
+                const loginResponse = await fetch('http://localhost:3333/sessions/password', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'godadmin@meudojo.com',
+                        password: 'godadmin123'
+                    })
+                });
+                
+                if (!loginResponse.ok) {
+                    throw new Error(`Login failed: ${loginResponse.status}`);
+                }
+                
+                const loginData = await loginResponse.json();
+                const token = loginData.token;
+                
+                resultDiv.innerHTML += '<p>✅ Login realizado com sucesso!</p>';
+                resultDiv.innerHTML += `<p>Token: ${token.substring(0, 20)}...</p>`;
+                
+                // 2. Verificar perfil do usuário
+                resultDiv.innerHTML += '<p>👤 Verificando perfil do usuário...</p>';
+                
+                const profileResponse = await fetch('http://localhost:3333/profile', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!profileResponse.ok) {
+                    throw new Error(`Profile fetch failed: ${profileResponse.status}`);
+                }
+                
+                const profileData = await profileResponse.json();
+                resultDiv.innerHTML += `<p>✅ Usuário logado: ${profileData.user.name} (${profileData.user.email})</p>`;
+                
+                // 3. Tentar criar um usuário de teste
+                resultDiv.innerHTML += '<p>👥 Tentando criar usuário de teste...</p>';
+                
+                const createUserResponse = await fetch('http://localhost:3333/admin/users', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        name: 'Usuário Teste',
+                        email: 'teste@exemplo.com',
+                        phone: '(11) 99999-9999',
+                        cpf: '123.456.789-00'
+                    })
+                });
+                
+                if (!createUserResponse.ok) {
+                    const errorData = await createUserResponse.json();
+                    throw new Error(`Create user failed: ${errorData.message || createUserResponse.status}`);
+                }
+                
+                const createUserData = await createUserResponse.json();
+                resultDiv.innerHTML += `<p>✅ Usuário criado com sucesso: ${createUserData.user.name}</p>`;
+                
+                // 4. Salvar token no localStorage para uso no frontend
+                localStorage.setItem('token', token);
+                resultDiv.innerHTML += '<p>💾 Token salvo no localStorage!</p>';
+                resultDiv.innerHTML += '<p><strong>🎉 Teste concluído com sucesso! Agora você pode usar o painel God Admin.</strong></p>';
+                
+            } catch (error) {
+                resultDiv.innerHTML += `<p>❌ Erro: ${error.message}</p>`;
+                console.error('Erro no teste:', error);
+            }
+        }
+        
+        // Executar teste automaticamente
+        testGodAdminLogin();
+    </script>
+</body>
+</html>

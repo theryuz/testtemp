@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Split de UUIDs</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .result {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            white-space: pre-wrap;
+        }
+        .error {
+            background: #ffebee;
+            color: #c62828;
+        }
+        .success {
+            background: #e8f5e8;
+            color: #2e7d32;
+        }
+        button {
+            background: #1976d2;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #1565c0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Teste - Split de UUIDs</h1>
+    
+    <div>
+        <button onclick="testUuidSplit()">🧪 Testar Split de UUIDs</button>
+        <button onclick="clearResults()">🗑️ Limpar Resultados</button>
+    </div>
+    
+    <div id="results"></div>
+
+    <script>
+        function addResult(message, isError = false) {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = `result ${isError ? 'error' : 'success'}`;
+            div.innerHTML = message;
+            results.appendChild(div);
+        }
+        
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+        
+        function testUuidSplit() {
+            clearResults();
+            addResult('🧪 TESTE DE SPLIT DE UUIDs');
+            
+            // UUIDs de exemplo do teste anterior
+            const institutionId = 'd7cbf79e-c8b3-40fa-841b-355f983c69ff';
+            const modalityId = '6737079e-cfd4-4a88-883e-4622f809082d';
+            
+            addResult(`\n📋 UUIDs de teste:`);
+            addResult(`Institution ID: ${institutionId}`);
+            addResult(`Modality ID: ${modalityId}`);
+            
+            // Teste com hífen (método antigo - problemático)
+            addResult('\n🔍 TESTE 1: Split com hífen (método antigo)');
+            const oldValue = `${institutionId}-${modalityId}`;
+            addResult(`Valor concatenado: ${oldValue}`);
+            
+            const oldSplit = oldValue.split('-');
+            addResult(`Resultado do split('-'): [${oldSplit.length} partes]`);
+            oldSplit.forEach((part, index) => {
+                addResult(`  Parte ${index}: "${part}"`);
+            });
+            
+            const oldInstitutionId = oldSplit[0];
+            const oldModalityId = oldSplit.slice(1).join('-'); // Rejuntar as partes restantes
+            
+            addResult(`\n📊 Resultado do método antigo:`);
+            addResult(`Institution ID extraído: "${oldInstitutionId}"`);
+            addResult(`Modality ID extraído: "${oldModalityId}"`);
+            addResult(`Institution ID correto? ${oldInstitutionId === institutionId ? '✅' : '❌'}`);
+            addResult(`Modality ID correto? ${oldModalityId === modalityId ? '✅' : '❌'}`, oldModalityId !== modalityId);
+            
+            // Teste com pipe (método novo - correto)
+            addResult('\n🔍 TESTE 2: Split com pipe (método novo)');
+            const newValue = `${institutionId}|${modalityId}`;
+            addResult(`Valor concatenado: ${newValue}`);
+            
+            const newSplit = newValue.split('|');
+            addResult(`Resultado do split('|'): [${newSplit.length} partes]`);
+            newSplit.forEach((part, index) => {
+                addResult(`  Parte ${index}: "${part}"`);
+            });
+            
+            const newInstitutionId = newSplit[0];
+            const newModalityId = newSplit[1];
+            
+            addResult(`\n📊 Resultado do método novo:`);
+            addResult(`Institution ID extraído: "${newInstitutionId}"`);
+            addResult(`Modality ID extraído: "${newModalityId}"`);
+            addResult(`Institution ID correto? ${newInstitutionId === institutionId ? '✅' : '❌'}`);
+            addResult(`Modality ID correto? ${newModalityId === modalityId ? '✅' : '❌'}`);
+            
+            // Simulação de busca
+            addResult('\n🔍 TESTE 3: Simulação de busca de combinação');
+            
+            const combinations = [
+                {
+                    institutionId: 'd7cbf79e-c8b3-40fa-841b-355f983c69ff',
+                    institutionName: 'Dojo Teste',
+                    modalityId: '6737079e-cfd4-4a88-883e-4622f809082d',
+                    modalityName: 'Jiu-Jitsu'
+                },
+                {
+                    institutionId: 'd7cbf79e-c8b3-40fa-841b-355f983c69ff',
+                    institutionName: 'Dojo Teste',
+                    modalityId: '2ac7276c-2c4e-4eb7-b3ee-9682cce7d6eb',
+                    modalityName: 'Judô'
+                }
+            ];
+            
+            // Busca com método antigo (problemático)
+            const oldFound = combinations.find(
+                c => c.institutionId === oldInstitutionId && c.modalityId === oldModalityId
+            );
+            
+            addResult(`Busca com método antigo: ${oldFound ? '✅ Encontrada' : '❌ Não encontrada'}`, !oldFound);
+            if (oldFound) {
+                addResult(`  Resultado: ${oldFound.institutionName} - ${oldFound.modalityName}`);
+            }
+            
+            // Busca com método novo (correto)
+            const newFound = combinations.find(
+                c => c.institutionId === newInstitutionId && c.modalityId === newModalityId
+            );
+            
+            addResult(`Busca com método novo: ${newFound ? '✅ Encontrada' : '❌ Não encontrada'}`);
+            if (newFound) {
+                addResult(`  Resultado: ${newFound.institutionName} - ${newFound.modalityName}`);
+            }
+            
+            addResult('\n🎉 TESTE CONCLUÍDO!');
+            
+            if (oldFound && newFound) {
+                addResult('✅ Ambos os métodos funcionaram (improvável)');
+            } else if (!oldFound && newFound) {
+                addResult('✅ Correção funcionou! Método novo resolve o problema.');
+            } else if (oldFound && !newFound) {
+                addResult('❌ Método novo não funcionou (problema na implementação)', true);
+            } else {
+                addResult('❌ Nenhum método funcionou (problema nos dados)', true);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "extends": "@meudojo/tsconfig/base.json",
+  "include": [
+    "index.ts"
+  ]
+}

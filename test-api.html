@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test API</title>
+</head>
+<body>
+    <h1>Test API Institutions</h1>
+    <button onclick="testLogin()">1. Login</button>
+    <button onclick="testInstitutions()">2. Test Institutions</button>
+    <div id="result"></div>
+
+    <script>
+        let token = null;
+
+        async function testLogin() {
+            try {
+                const response = await fetch('http://localhost:3333/sessions/password', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'godadmin@meudojo.com',
+                        password: 'godadmin123'
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Login failed: ${response.status}`);
+                }
+
+                const data = await response.json();
+                token = data.token;
+                localStorage.setItem('token', token);
+                document.getElementById('result').innerHTML = `<p style="color: green;">Login successful! Token: ${token.substring(0, 50)}...</p>`;
+            } catch (error) {
+                document.getElementById('result').innerHTML = `<p style="color: red;">Login error: ${error.message}</p>`;
+            }
+        }
+
+        async function testInstitutions() {
+            try {
+                const storedToken = localStorage.getItem('token');
+                if (!storedToken) {
+                    throw new Error('No token found. Please login first.');
+                }
+
+                const response = await fetch('http://localhost:3333/admin/institutions', {
+                    headers: {
+                        'Authorization': `Bearer ${storedToken}`
+                    }
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers);
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.log('Error response:', errorText);
+                    throw new Error(`API call failed: ${response.status} - ${errorText}`);
+                }
+
+                const data = await response.json();
+                document.getElementById('result').innerHTML = `<p style="color: green;">Success! Found ${data.institutions.length} institutions</p><pre>${JSON.stringify(data, null, 2)}</pre>`;
+            } catch (error) {
+                console.error('Full error:', error);
+                document.getElementById('result').innerHTML = `<p style="color: red;">API error: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

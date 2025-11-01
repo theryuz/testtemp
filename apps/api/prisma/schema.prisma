@@ -1,0 +1,590 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String?
+  email        String   @unique
+  passwordHash String?  @map("password_hash")
+  avatarUrl    String?  @map("avatar_url")
+  age          Int?
+  phone        String?
+  cpf          String?
+  profilePublic Boolean @default(false) @map("profile_public")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Legacy relationships (mantidos para compatibilidade)
+  tokens             Token[]
+  accounts           Account[]
+  invites            Invite[]
+  member_on          Member[]
+  owns_organizations Organization[]
+  owns_teams         Team[]
+
+  // New relationships
+  userInstitutions   UserInstitution[]
+  userModalityRoles  UserModalityRole[]
+  userGraduations    UserGraduation[]
+  attendances        Attendance[]
+  evaluationResults  EvaluationResult[]
+  sentMessages       Message[] @relation("MessageSender")
+  userBadges         UserBadge[]
+  notifications      Notification[]
+  userPoints         UserPoints[]
+  instructorClasses  Class[] @relation("ClassInstructor")
+  instructorEvaluations Evaluation[] @relation("EvaluationInstructor")
+  createdEvaluations Evaluation[] @relation("EvaluationCreator")
+  classStudents      ClassStudent[]
+
+  @@map("users")
+}
+
+enum TokenType {
+  PASSWORD_RECOVER
+}
+
+model Token {
+  id        String    @id @default(uuid())
+  type      TokenType
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user   User   @relation(fields: [userId], references: [id])
+  userId String @map("user_id")
+
+  @@map("tokens")
+}
+
+enum AccountProvider {
+  GOOGLE
+  GITHUB
+}
+
+model Account {
+  id                String          @id @default(uuid())
+  provider          AccountProvider
+  providerAccountId String          @unique @map("provider_account_id")
+
+  user   User   @relation(fields: [userId], references: [id])
+  userId String @map("user_id")
+
+  @@unique([provider, userId])
+  @@map("accounts")
+}
+
+enum Role {
+  GODADMIN
+  ADMIN
+  TRAINER
+  MEMBER
+  BILLING
+}
+
+enum UserRole {
+  OWNER
+  ADMIN
+  INSTRUCTOR
+  STUDENT
+  FINANCIAL
+}
+
+enum ClassStatus {
+  ACTIVE
+  INACTIVE
+  COMPLETED
+}
+
+enum ConversationType {
+  PRIVATE
+  GROUP
+  CLASS
+  INSTITUTIONAL
+}
+
+enum BadgeCategory {
+  FREQUENCY
+  PERFORMANCE
+  PARTICIPATION
+  GRADUATION
+  MODALITY
+  INSTITUTION
+}
+
+enum NotificationType {
+  MESSAGE
+  EVALUATION
+  BADGE
+  PAYMENT
+  EVENT
+  REMINDER
+  RANKING
+}
+
+model Invite {
+  id        String   @id @default(uuid())
+  email     String
+  createdAt DateTime @default(now()) @map("created_at")
+  role      Role
+
+  author User?   @relation(fields: [userId], references: [id])
+  userId String? @map("user_id")
+
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  organizationId String       @map("organization_id")
+
+  @@unique([email, organizationId])
+  @@index([email])
+  @@map("invites")
+}
+
+enum BeltColor {
+  BRANCA
+  CINZA
+  AZUL
+  AMARELA
+  LARANJA
+  VERDE
+  ROXA
+  MARROM
+  PRETA
+  CORAL
+  VERMELHA
+}
+
+model Member {
+  id   String @id @default(uuid())
+  role Role   @default(MEMBER)
+
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  organizationId String       @map("organization_id")
+
+  user   User   @relation(fields: [userId], references: [id])
+  userId String @map("user_id")
+
+  beltColor BeltColor? @map("belt_color") //for the belt level of the user
+
+  teams MemberOnTeam[]
+
+  @@unique([organizationId, userId])
+  @@map("members")
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Organization {
+  id                        String             @id @default(uuid())
+  name                      String
+  slug                      String             @unique
+  domain                    String?            @unique
+  shouldAttachUsersByDomain Boolean            @default(false) @map("should_attach_users_by_domain")
+  avatarUrl                 String?            @map("avatar_url")
+  status                    OrganizationStatus @default(ACTIVE)
+  createdAt                 DateTime           @default(now()) @map("created_at")
+  updatedAt                 DateTime           @updatedAt @map("updated_at")
+
+  owner  User   @relation(fields: [ownerId], references: [id])
+  ownerId String @map("owner_id")
+
+  invites Invite[]
+  members Member[]
+  Team    Team[]
+
+  // New relationships
+  userInstitutions      UserInstitution[]
+  userModalityRoles     UserModalityRole[]
+  userGraduations       UserGraduation[]
+  institutionModalities InstitutionModality[]
+  classes               Class[]
+  userPoints            UserPoints[]
+
+  @@map("organizations")
+}
+
+model MemberOnTeam {
+  id String @id @default(uuid())
+
+  member   Member @relation(fields: [memberId], references: [id])
+  memberId String @map("member_id")
+  team     Team   @relation(fields: [teamId], references: [id])
+  teamId   String @map("class_id")
+
+  joinedAt DateTime @default(now()) @map("joined_at")
+
+  @@unique([memberId, teamId])
+  @@map("member_on_teams")
+}
+
+model Team {
+  id          String @id @default(uuid())
+  name        String
+  description String
+  slug        String @unique
+
+  startTime String   @map("start_time")
+  endTime   String   @map("end_time")
+  weekdays  String[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  organizationId String       @map("organization_id")
+
+  owner  User   @relation(fields: [ownerId], references: [id])
+  ownerId String @map("owner_id")
+
+  members MemberOnTeam[]
+
+  @@map("teams")
+}
+
+// New Models for Martial Arts Management System
+
+model Modality {
+  id               String   @id @default(uuid())
+  name             String
+  description      String?
+  color            String   @default("#3b82f6")
+  graduationLevels Json     @default("[]") @map("graduation_levels")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  userGraduations      UserGraduation[]
+  userModalityRoles    UserModalityRole[]
+  institutionModalities InstitutionModality[]
+  classes              Class[]
+  educationalModules   EducationalModule[]
+  evaluations          Evaluation[]
+
+  @@map("modalities")
+}
+
+model UserInstitution {
+  id             String   @id @default(uuid())
+  userId         String   @map("user_id")
+  institutionId  String   @map("institution_id")
+  role           UserRole
+  joinedAt       DateTime @default(now()) @map("joined_at")
+
+  user         User         @relation(fields: [userId], references: [id])
+  institution  Organization @relation(fields: [institutionId], references: [id])
+
+  @@unique([userId, institutionId])
+  @@map("user_institutions")
+}
+
+model UserModalityRole {
+  id             String   @id @default(uuid())
+  userId         String   @map("user_id")
+  institutionId  String   @map("institution_id")
+  modalityId     String   @map("modality_id")
+  role           UserRole
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user         User         @relation(fields: [userId], references: [id])
+  institution  Organization @relation(fields: [institutionId], references: [id])
+  modality     Modality     @relation(fields: [modalityId], references: [id])
+
+  @@unique([userId, institutionId, modalityId])
+  @@map("user_modality_roles")
+}
+
+model UserGraduation {
+  id             String   @id @default(uuid())
+  userId         String   @map("user_id")
+  modalityId     String   @map("modality_id")
+  level          String
+  achievedAt     DateTime @map("achieved_at")
+  institutionId  String   @map("institution_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user         User         @relation(fields: [userId], references: [id])
+  modality     Modality     @relation(fields: [modalityId], references: [id])
+  institution  Organization @relation(fields: [institutionId], references: [id])
+
+  @@map("user_graduations")
+}
+
+model InstitutionModality {
+  id             String @id @default(uuid())
+  institutionId  String @map("institution_id")
+  modalityId     String @map("modality_id")
+
+  institution Organization @relation(fields: [institutionId], references: [id])
+  modality    Modality     @relation(fields: [modalityId], references: [id])
+
+  @@unique([institutionId, modalityId])
+  @@map("institution_modalities")
+}
+
+model Class {
+  id           String      @id @default(uuid())
+  name         String
+  institutionId String     @map("institution_id")
+  modalityId   String      @map("modality_id")
+  instructorId String      @map("instructor_id")
+  schedule     Json        @default("{}")
+  maxStudents  Int         @default(30) @map("max_students")
+  status       ClassStatus @default(ACTIVE)
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  institution   Organization   @relation(fields: [institutionId], references: [id])
+  modality      Modality       @relation(fields: [modalityId], references: [id])
+  instructor    User           @relation("ClassInstructor", fields: [instructorId], references: [id])
+  classStudents ClassStudent[]
+  attendances   Attendance[]
+  evaluations   Evaluation[]
+  conversations Conversation[]
+
+  @@map("classes")
+}
+
+model ClassStudent {
+  id        String   @id @default(uuid())
+  classId   String   @map("class_id")
+  studentId String   @map("student_id")
+  enrolledAt DateTime @default(now()) @map("enrolled_at")
+  status    String   @default("ACTIVE")
+
+  class   Class @relation(fields: [classId], references: [id])
+  student User  @relation(fields: [studentId], references: [id])
+
+  @@unique([classId, studentId])
+  @@map("class_students")
+}
+
+model Attendance {
+  id        String   @id @default(uuid())
+  classId   String   @map("class_id")
+  studentId String   @map("student_id")
+  date      DateTime
+  present   Boolean
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  class   Class @relation(fields: [classId], references: [id])
+  student User  @relation(fields: [studentId], references: [id])
+
+  @@map("attendances")
+}
+
+model Evaluation {
+  id             String   @id @default(uuid())
+  classId        String?  @map("class_id")
+  instructorId   String?  @map("instructor_id")
+  modalityId     String?  @map("modality_id")
+  createdById    String?  @map("created_by_id")
+  title          String
+  description    String?
+  evaluationDate DateTime? @map("evaluation_date")
+  evaluationType String?  @map("evaluation_type")
+  maxScore       Int?     @map("max_score")
+  passingScore   Int?     @map("passing_score")
+  isActive       Boolean  @default(true) @map("is_active")
+  criteria       Json     @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  class             Class?              @relation(fields: [classId], references: [id])
+  instructor        User?               @relation("EvaluationInstructor", fields: [instructorId], references: [id])
+  modality          Modality?           @relation(fields: [modalityId], references: [id])
+  createdBy         User?               @relation("EvaluationCreator", fields: [createdById], references: [id])
+  evaluationResults EvaluationResult[]
+  evaluationCriteria EvaluationCriterion[]
+
+  @@map("evaluations")
+}
+
+model EvaluationResult {
+  id           String  @id @default(uuid())
+  evaluationId String  @map("evaluation_id")
+  studentId    String  @map("student_id")
+  scores       Json    @default("{}")
+  totalScore   Decimal @map("total_score")
+  feedback     String?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  evaluation Evaluation @relation(fields: [evaluationId], references: [id])
+  student    User       @relation(fields: [studentId], references: [id])
+  criterionResults EvaluationCriterionResult[]
+
+  @@map("evaluation_results")
+}
+
+model EvaluationCriterion {
+  id              String @id @default(uuid())
+  evaluationId    String @map("evaluation_id")
+  name            String
+  description     String?
+  weight          Float
+  maxPoints       Int    @map("max_points")
+  evaluationScale String @map("evaluation_scale")
+  orderIndex      Int    @map("order_index")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  evaluation    Evaluation @relation(fields: [evaluationId], references: [id])
+  scaleOptions  EvaluationScaleOption[]
+  criterionResults EvaluationCriterionResult[]
+
+  @@map("evaluation_criteria")
+}
+
+model EvaluationScaleOption {
+  id          String @id @default(uuid())
+  criterionId String @map("criterion_id")
+  value       String
+  points      Int
+  description String?
+  orderIndex  Int    @map("order_index")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  criterion EvaluationCriterion @relation(fields: [criterionId], references: [id])
+
+  @@map("evaluation_scale_options")
+}
+
+model EvaluationCriterionResult {
+  id                 String @id @default(uuid())
+  evaluationResultId String @map("evaluation_result_id")
+  criterionId        String @map("criterion_id")
+  score              Float
+  notes              String?
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  evaluationResult EvaluationResult @relation(fields: [evaluationResultId], references: [id])
+  criterion        EvaluationCriterion @relation(fields: [criterionId], references: [id])
+
+  @@map("evaluation_criterion_results")
+}
+
+model EducationalModule {
+  id            String @id @default(uuid())
+  modalityId    String @map("modality_id")
+  title         String
+  description   String?
+  orderIndex    Int    @map("order_index")
+  requiredLevel String @map("required_level")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  modality Modality @relation(fields: [modalityId], references: [id])
+  lessons  Lesson[]
+
+  @@map("educational_modules")
+}
+
+model Lesson {
+  id         String @id @default(uuid())
+  moduleId   String @map("module_id")
+  title      String
+  content    String
+  videoUrl   String? @map("video_url")
+  orderIndex Int     @map("order_index")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  module EducationalModule @relation(fields: [moduleId], references: [id])
+
+  @@map("lessons")
+}
+
+// Communication Models
+
+model Conversation {
+  id          String           @id @default(uuid())
+  name        String?
+  type        ConversationType
+  classId     String?          @map("class_id")
+  participants Json            @default("[]")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  class    Class?    @relation(fields: [classId], references: [id])
+  messages Message[]
+
+  @@map("conversations")
+}
+
+model Message {
+  id             String   @id @default(uuid())
+  conversationId String   @map("conversation_id")
+  senderId       String   @map("sender_id")
+  content        String
+  attachments    Json     @default("[]")
+  isRead         Boolean  @default(false) @map("is_read")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+  sender       User         @relation("MessageSender", fields: [senderId], references: [id])
+
+  @@map("messages")
+}
+
+// Gamification Models
+
+model Badge {
+  id          String        @id @default(uuid())
+  name        String
+  description String?
+  iconUrl     String?       @map("icon_url")
+  color       String        @default("#3b82f6")
+  category    BadgeCategory
+  criteria    Json          @default("{}")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  userBadges UserBadge[]
+
+  @@map("badges")
+}
+
+model UserBadge {
+  id       String   @id @default(uuid())
+  userId   String   @map("user_id")
+  badgeId  String   @map("badge_id")
+  earnedAt DateTime @default(now()) @map("earned_at")
+
+  user  User  @relation(fields: [userId], references: [id])
+  badge Badge @relation(fields: [badgeId], references: [id])
+
+  @@unique([userId, badgeId])
+  @@map("user_badges")
+}
+
+model UserPoints {
+  id             String   @id @default(uuid())
+  userId         String   @map("user_id")
+  institutionId  String   @map("institution_id")
+  totalPoints    Int      @default(0) @map("total_points")
+  currentLevel   String   @default("Iniciante") @map("current_level")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user        User         @relation(fields: [userId], references: [id])
+  institution Organization @relation(fields: [institutionId], references: [id])
+
+  @@unique([userId, institutionId])
+  @@map("user_points")
+}
+
+// Notification Models
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String           @map("user_id")
+  title     String
+  content   String?
+  type      NotificationType
+  data      Json             @default("{}")
+  isRead    Boolean          @default(false) @map("is_read")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("notifications")
+}

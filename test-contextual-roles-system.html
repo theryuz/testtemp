@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Sistema de Funções Contextuais</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .result {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            border-left: 4px solid #007bff;
+            background-color: #f8f9fa;
+        }
+        .success {
+            border-left-color: #28a745;
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .error {
+            border-left-color: #dc3545;
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .warning {
+            border-left-color: #ffc107;
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .token-info {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 12px;
+            word-break: break-all;
+        }
+        .test-section {
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            margin: 10px 0;
+            padding: 15px;
+        }
+        .test-section h3 {
+            margin-top: 0;
+            color: #495057;
+        }
+        .json-display {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 10px;
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste do Sistema de Funções Contextuais</h1>
+        <p>Este teste valida se as funções contextuais estão sendo carregadas corretamente no login e se o filtro de modalidades funciona adequadamente.</p>
+        
+        <div class="test-section">
+            <h3>1. Teste de Login e Token JWT</h3>
+            <div>
+                <label>Email: </label>
+                <input type="email" id="email" value="godadmin@meudojo.com" style="margin: 5px; padding: 5px; width: 200px;">
+            </div>
+            <div>
+                <label>Senha: </label>
+                <input type="password" id="password" value="123456" style="margin: 5px; padding: 5px; width: 200px;">
+            </div>
+            <button onclick="testLogin()">Fazer Login</button>
+            <button onclick="clearResults()">Limpar Resultados</button>
+            
+            <div id="loginResults"></div>
+            <div id="tokenInfo" class="token-info" style="display: none;"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>2. Teste de Modalidades do Usuário</h3>
+            <button onclick="testUserModalities()" id="modalitiesBtn" disabled>Buscar Modalidades do Usuário</button>
+            <div id="modalitiesResults"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>3. Teste de Modalidades por Instituição</h3>
+            <div>
+                <label>Slug da Instituição: </label>
+                <input type="text" id="institutionSlug" placeholder="ex: academia-teste" style="margin: 5px; padding: 5px; width: 200px;">
+            </div>
+            <button onclick="testInstitutionModalities()" id="institutionModalitiesBtn" disabled>Buscar Modalidades da Instituição</button>
+            <div id="institutionModalitiesResults"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>4. Teste de Funções Contextuais</h3>
+            <div>
+                <label>ID do Usuário: </label>
+                <input type="text" id="userId" placeholder="UUID do usuário" style="margin: 5px; padding: 5px; width: 300px;">
+            </div>
+            <button onclick="testContextualRoles()" id="contextualRolesBtn" disabled>Buscar Funções Contextuais</button>
+            <div id="contextualRolesResults"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3333';
+        let authToken = null;
+        let currentUserId = null;
+
+        function addResult(message, type = 'result') {
+            const container = document.getElementById('loginResults');
+            const div = document.createElement('div');
+            div.className = `result ${type}`;
+            div.innerHTML = `${new Date().toLocaleTimeString()}: ${message}`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function addModalitiesResult(message, type = 'result') {
+            const container = document.getElementById('modalitiesResults');
+            const div = document.createElement('div');
+            div.className = `result ${type}`;
+            div.innerHTML = `${new Date().toLocaleTimeString()}: ${message}`;
+            container.appendChild(div);
+        }
+
+        function addInstitutionModalitiesResult(message, type = 'result') {
+            const container = document.getElementById('institutionModalitiesResults');
+            const div = document.createElement('div');
+            div.className = `result ${type}`;
+            div.innerHTML = `${new Date().toLocaleTimeString()}: ${message}`;
+            container.appendChild(div);
+        }
+
+        function addContextualRolesResult(message, type = 'result') {
+            const container = document.getElementById('contextualRolesResults');
+            const div = document.createElement('div');
+            div.className = `result ${type}`;
+            div.innerHTML = `${new Date().toLocaleTimeString()}: ${message}`;
+            container.appendChild(div);
+        }
+
+        function clearResults() {
+            document.getElementById('loginResults').innerHTML = '';
+            document.getElementById('modalitiesResults').innerHTML = '';
+            document.getElementById('institutionModalitiesResults').innerHTML = '';
+            document.getElementById('contextualRolesResults').innerHTML = '';
+            document.getElementById('tokenInfo').style.display = 'none';
+        }
+
+        function decodeJWT(token) {
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                return payload;
+            } catch (error) {
+                return null;
+            }
+        }
+
+        async function testLogin() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            if (!email || !password) {
+                addResult('❌ Email e senha são obrigatórios', 'error');
+                return;
+            }
+
+            try {
+                addResult('🔄 Fazendo login...');
+                
+                const response = await fetch(`${API_BASE}/sessions/password`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(`Erro ${response.status}: ${errorData.message || 'Erro desconhecido'}`);
+                }
+
+                const data = await response.json();
+                authToken = data.token;
+                currentUserId = data.user.id;
+                
+                addResult('✅ Login realizado com sucesso!', 'success');
+                addResult(`👤 Usuário: ${data.user.name} (${data.user.email})`, 'success');
+                addResult(`🎭 Role Principal: ${data.user.role}`, 'success');
+                
+                if (data.user.contextualRoles && data.user.contextualRoles.length > 0) {
+                    addResult(`🎯 Funções Contextuais: ${data.user.contextualRoles.length} encontradas`, 'success');
+                    data.user.contextualRoles.forEach((role, index) => {
+                        addResult(`   ${index + 1}. ${role.role} em ${role.institutionSlug} (modalidade: ${role.modalityId})`, 'success');
+                    });
+                } else {
+                    addResult('⚠️ Nenhuma função contextual encontrada', 'warning');
+                }
+
+                // Mostrar informações do token
+                const tokenPayload = decodeJWT(authToken);
+                if (tokenPayload) {
+                    const tokenInfo = document.getElementById('tokenInfo');
+                    tokenInfo.style.display = 'block';
+                    tokenInfo.innerHTML = `<strong>Payload do Token JWT:</strong>\n${JSON.stringify(tokenPayload, null, 2)}`;
+                }
+
+                // Habilitar outros botões
+                document.getElementById('modalitiesBtn').disabled = false;
+                document.getElementById('institutionModalitiesBtn').disabled = false;
+                document.getElementById('contextualRolesBtn').disabled = false;
+                document.getElementById('userId').value = currentUserId;
+
+            } catch (error) {
+                addResult(`❌ Erro no login: ${error.message}`, 'error');
+            }
+        }
+
+        async function testUserModalities() {
+            if (!authToken) {
+                addModalitiesResult('❌ Faça login primeiro', 'error');
+                return;
+            }
+
+            try {
+                addModalitiesResult('🔄 Buscando modalidades do usuário...');
+                
+                const response = await fetch(`${API_BASE}/user/modalities`, {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(`Erro ${response.status}: ${errorData.message || 'Erro desconhecido'}`);
+                }
+
+                const data = await response.json();
+                
+                if (data.modalities && data.modalities.length > 0) {
+                    addModalitiesResult(`✅ ${data.modalities.length} modalidades encontradas:`, 'success');
+                    data.modalities.forEach((modality, index) => {
+                        addModalitiesResult(`   ${index + 1}. ${modality.name} (${modality.institution.name}) - Role: ${modality.userRole}`, 'success');
+                    });
+                    
+                    // Mostrar JSON completo
+                    const jsonDisplay = document.createElement('div');
+                    jsonDisplay.className = 'json-display';
+                    jsonDisplay.textContent = JSON.stringify(data, null, 2);
+                    document.getElementById('modalitiesResults').appendChild(jsonDisplay);
+                } else {
+                    addModalitiesResult('⚠️ Nenhuma modalidade encontrada para o usuário', 'warning');
+                }
+
+            } catch (error) {
+                addModalitiesResult(`❌ Erro ao buscar modalidades: ${error.message}`, 'error');
+            }
+        }
+
+        async function testInstitutionModalities() {
+            if (!authToken) {
+                addInstitutionModalitiesResult('❌ Faça login primeiro', 'error');
+                return;
+            }
+
+            const institutionSlug = document.getElementById('institutionSlug').value;
+            if (!institutionSlug) {
+                addInstitutionModalitiesResult('❌ Informe o slug da instituição', 'error');
+                return;
+            }
+
+            try {
+                addInstitutionModalitiesResult('🔄 Buscando modalidades da instituição...');
+                
+                const response = await fetch(`${API_BASE}/user/institutions/${institutionSlug}/modalities`, {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(`Erro ${response.status}: ${errorData.message || 'Erro desconhecido'}`);
+                }
+
+                const data = await response.json();
+                
+                if (data.modalities && data.modalities.length > 0) {
+                    addInstitutionModalitiesResult(`✅ ${data.modalities.length} modalidades encontradas na instituição:`, 'success');
+                    data.modalities.forEach((modality, index) => {
+                        addInstitutionModalitiesResult(`   ${index + 1}. ${modality.name} - Role: ${modality.userRole || 'N/A'}`, 'success');
+                    });
+                    
+                    // Mostrar JSON completo
+                    const jsonDisplay = document.createElement('div');
+                    jsonDisplay.className = 'json-display';
+                    jsonDisplay.textContent = JSON.stringify(data, null, 2);
+                    document.getElementById('institutionModalitiesResults').appendChild(jsonDisplay);
+                } else {
+                    addInstitutionModalitiesResult('⚠️ Nenhuma modalidade encontrada na instituição', 'warning');
+                }
+
+            } catch (error) {
+                addInstitutionModalitiesResult(`❌ Erro ao buscar modalidades da instituição: ${error.message}`, 'error');
+            }
+        }
+
+        async function testContextualRoles() {
+            if (!authToken) {
+                addContextualRolesResult('❌ Faça login primeiro', 'error');
+                return;
+            }
+
+            const userId = document.getElementById('userId').value;
+            if (!userId) {
+                addContextualRolesResult('❌ Informe o ID do usuário', 'error');
+                return;
+            }
+
+            try {
+                addContextualRolesResult('🔄 Buscando funções contextuais...');
+                
+                const response = await fetch(`${API_BASE}/admin/users/${userId}/contextual-roles`, {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(`Erro ${response.status}: ${errorData.message || 'Erro desconhecido'}`);
+                }
+
+                const data = await response.json();
+                
+                if (data.roles && data.roles.length > 0) {
+                    addContextualRolesResult(`✅ ${data.roles.length} funções contextuais encontradas:`, 'success');
+                    data.roles.forEach((role, index) => {
+                        addContextualRolesResult(`   ${index + 1}. ${role.role} em ${role.institution.name} - ${role.modality.name}`, 'success');
+                    });
+                    
+                    // Mostrar JSON completo
+                    const jsonDisplay = document.createElement('div');
+                    jsonDisplay.className = 'json-display';
+                    jsonDisplay.textContent = JSON.stringify(data, null, 2);
+                    document.getElementById('contextualRolesResults').appendChild(jsonDisplay);
+                } else {
+                    addContextualRolesResult('⚠️ Nenhuma função contextual encontrada', 'warning');
+                }
+
+            } catch (error) {
+                addContextualRolesResult(`❌ Erro ao buscar funções contextuais: ${error.message}`, 'error');
+            }
+        }
+
+        // Verificar se há token salvo
+        window.onload = function() {
+            const savedToken = localStorage.getItem('token');
+            if (savedToken) {
+                authToken = savedToken;
+                const payload = decodeJWT(savedToken);
+                if (payload) {
+                    currentUserId = payload.sub;
+                    document.getElementById('userId').value = currentUserId;
+                    document.getElementById('modalitiesBtn').disabled = false;
+                    document.getElementById('institutionModalitiesBtn').disabled = false;
+                    document.getElementById('contextualRolesBtn').disabled = false;
+                    addResult('ℹ️ Token encontrado no localStorage', 'warning');
+                }
+            }
+        };
+    </script>
+</body>
+</html>

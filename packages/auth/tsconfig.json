@@ -1,0 +1,4 @@
+{
+  "extends": "@meudojo/tsconfig/base.json",
+  "include": ["src/**/*"]
+}

@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧪 Teste Menu Dinâmico - Funções Contextuais</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #4a5568;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        .test-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 5px solid #4299e1;
+        }
+        .test-section h3 {
+            color: #2d3748;
+            margin-top: 0;
+        }
+        button {
+            background: linear-gradient(135deg, #4299e1, #3182ce);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(66, 153, 225, 0.4);
+        }
+        input, select {
+            margin: 5px;
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .result {
+            background: #edf2f7;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #38a169;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .error {
+            background: #fed7d7;
+            border-left-color: #e53e3e;
+            color: #c53030;
+        }
+        .success {
+            background: #c6f6d5;
+            border-left-color: #38a169;
+            color: #2f855a;
+        }
+        .warning {
+            background: #fefcbf;
+            border-left-color: #d69e2e;
+            color: #b7791f;
+        }
+        .info {
+            background: #bee3f8;
+            border-left-color: #3182ce;
+            color: #2c5282;
+        }
+        .menu-preview {
+            background: #2d3748;
+            color: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .menu-item {
+            padding: 8px 12px;
+            margin: 4px 0;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.1);
+            border-left: 3px solid #4299e1;
+        }
+        .menu-item.active {
+            background: rgba(66, 153, 225, 0.3);
+            border-left-color: #63b3ed;
+        }
+        .role-indicator {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        .role-student { background: #e2e8f0; color: #4a5568; }
+        .role-instructor { background: #c6f6d5; color: #2f855a; }
+        .role-admin { background: #fbb6ce; color: #b83280; }
+        .role-owner { background: #fbd38d; color: #c05621; }
+        .role-godadmin { background: #d6bcfa; color: #6b46c1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste Menu Dinâmico - Funções Contextuais</h1>
+        <p>Este teste valida se o menu muda dinamicamente baseado na função contextual do usuário na modalidade selecionada.</p>
+        
+        <div class="test-section">
+            <h3>1. Login e Carregamento de Contexto</h3>
+            <div>
+                <label>Email: </label>
+                <input type="email" id="email" value="godadmin@meudojo.com" style="margin: 5px; padding: 5px; width: 200px;">
+                <label>Senha: </label>
+                <input type="password" id="password" value="123456" style="margin: 5px; padding: 5px; width: 150px;">
+                <button onclick="testLogin()">🔐 Fazer Login</button>
+            </div>
+            <div id="loginResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>2. Seleção de Contexto</h3>
+            <div>
+                <label>Instituição: </label>
+                <select id="institutionSelect" onchange="loadModalities()">
+                    <option value="">Selecione uma instituição</option>
+                </select>
+                <label>Modalidade: </label>
+                <select id="modalitySelect" onchange="updateMenuPreview()">
+                    <option value="">Selecione uma modalidade</option>
+                </select>
+            </div>
+            <div id="contextResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>3. Preview do Menu Dinâmico</h3>
+            <div id="menuPreview" class="menu-preview">
+                <div style="font-weight: bold; margin-bottom: 15px;">📋 Menu do Sistema</div>
+                <div id="menuItems">Faça login e selecione um contexto para ver o menu</div>
+                <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.2);">
+                    <div style="font-size: 14px; opacity: 0.8;">Papel Ativo: <span id="activeRole">-</span></div>
+                    <div style="font-size: 12px; opacity: 0.6; margin-top: 5px;" id="contextInfo">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>4. Teste de Mudança de Contexto</h3>
+            <button onclick="testRoleChanges()">🔄 Testar Mudanças de Papel</button>
+            <div id="roleChangeResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>5. Validação de Permissões</h3>
+            <button onclick="validatePermissions()">✅ Validar Permissões do Menu</button>
+            <div id="permissionResult" class="result" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentToken = null;
+        let currentUser = null;
+        let institutions = [];
+        let modalities = [];
+        let contextualRoles = [];
+
+        // Definir hierarquia de roles
+        const ROLE_HIERARCHY = {
+            'GODADMIN': 6,
+            'OWNER': 5,
+            'ADMIN': 4,
+            'INSTRUCTOR': 3,
+            'FINANCIAL': 2,
+            'STUDENT': 1
+        };
+
+        // Definir itens do menu com suas permissões
+        const MENU_ITEMS = [
+            { id: 'profile', label: 'Meu Perfil', roles: ['OWNER', 'ADMIN', 'INSTRUCTOR', 'STUDENT', 'FINANCIAL'] },
+            { id: 'learn', label: 'Aprender', roles: ['STUDENT', 'INSTRUCTOR'], requiresModality: true },
+            { id: 'train', label: 'Treinar', roles: ['STUDENT'] },
+            { id: 'institution', label: 'Gestão da Instituição', roles: ['OWNER', 'ADMIN'] },
+            { id: 'students', label: 'Gestão de Alunos', roles: ['OWNER', 'ADMIN', 'INSTRUCTOR'] },
+            { id: 'classes', label: 'Gestão de Turmas', roles: ['OWNER', 'ADMIN', 'INSTRUCTOR'] },
+            { id: 'attendance', label: 'Controle de Frequência', roles: ['INSTRUCTOR', 'ADMIN'] },
+            { id: 'evaluations', label: 'Sistema de Avaliação', roles: ['INSTRUCTOR', 'ADMIN'] },
+            { id: 'financial', label: 'Financeiro', roles: ['OWNER', 'ADMIN', 'FINANCIAL'] },
+            { id: 'reports', label: 'Relatórios', roles: ['OWNER', 'ADMIN', 'INSTRUCTOR'] },
+            { id: 'communication', label: 'Comunicação', roles: ['OWNER', 'ADMIN', 'INSTRUCTOR', 'STUDENT'] }
+        ];
+
+        async function testLogin() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const resultDiv = document.getElementById('loginResult');
+            
+            try {
+                resultDiv.style.display = 'block';
+                resultDiv.className = 'result info';
+                resultDiv.textContent = '🔄 Fazendo login...';
+
+                const response = await fetch('http://localhost:3333/sessions/password', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    currentToken = data.token;
+                    
+                    // Decodificar token para ver as informações
+                    const payload = JSON.parse(atob(data.token.split('.')[1]));
+                    currentUser = payload;
+                    contextualRoles = payload.contextualRoles || [];
+                    
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = `✅ Login realizado com sucesso!\n\n` +
+                        `👤 Usuário: ${payload.sub}\n` +
+                        `🎭 Role Base: ${payload.role}\n` +
+                        `📋 Funções Contextuais: ${contextualRoles.length} encontradas\n\n` +
+                        `Token JWT (primeiros 50 chars): ${data.token.substring(0, 50)}...`;
+                    
+                    // Carregar instituições
+                    await loadInstitutions();
+                } else {
+                    throw new Error(data.message || 'Erro no login');
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Erro no login: ${error.message}`;
+            }
+        }
+
+        async function loadInstitutions() {
+            try {
+                const response = await fetch('http://localhost:3333/organizations', {
+                    headers: {
+                        'Authorization': `Bearer ${currentToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                institutions = data.organizations || [];
+                
+                const select = document.getElementById('institutionSelect');
+                select.innerHTML = '<option value="">Selecione uma instituição</option>';
+                
+                institutions.forEach(inst => {
+                    const option = document.createElement('option');
+                    option.value = inst.id;
+                    option.textContent = inst.name;
+                    option.dataset.slug = inst.slug;
+                    select.appendChild(option);
+                });
+                
+                // Selecionar primeira instituição automaticamente
+                if (institutions.length > 0) {
+                    select.value = institutions[0].id;
+                    await loadModalities();
+                }
+            } catch (error) {
+                console.error('Erro ao carregar instituições:', error);
+            }
+        }
+
+        async function loadModalities() {
+            try {
+                const response = await fetch('http://localhost:3333/user/modalities', {
+                    headers: {
+                        'Authorization': `Bearer ${currentToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                modalities = data.modalities || [];
+                
+                const select = document.getElementById('modalitySelect');
+                select.innerHTML = '<option value="">Selecione uma modalidade</option>';
+                
+                modalities.forEach(mod => {
+                    const option = document.createElement('option');
+                    option.value = mod.id;
+                    option.textContent = `${mod.name} (${mod.userRole || 'STUDENT'})`;
+                    option.dataset.role = mod.userRole;
+                    select.appendChild(option);
+                });
+                
+                updateMenuPreview();
+            } catch (error) {
+                console.error('Erro ao carregar modalidades:', error);
+            }
+        }
+
+        function getEffectiveRole() {
+            const selectedInstitution = document.getElementById('institutionSelect').value;
+            const selectedModality = document.getElementById('modalitySelect').value;
+            
+            // Se for GODADMIN, sempre retorna GODADMIN
+            if (currentUser?.role === 'GODADMIN') {
+                return 'GODADMIN';
+            }
+
+            // Se não há modalidade selecionada, usar role base
+            if (!selectedModality || !contextualRoles.length) {
+                return currentUser?.role || 'STUDENT';
+            }
+
+            // Encontrar roles contextuais para a modalidade selecionada
+            const modalityRoles = contextualRoles.filter(role => 
+                role.modalityId === selectedModality
+            );
+
+            if (!modalityRoles.length) {
+                // Usar role da instituição se não há role específico para modalidade
+                const institutionRoles = contextualRoles.filter(role => 
+                    role.institutionId === selectedInstitution && !role.modalityId
+                );
+                
+                if (institutionRoles.length) {
+                    const highestRole = institutionRoles.reduce((highest, current) => {
+                        const currentLevel = ROLE_HIERARCHY[current.role] || 0;
+                        const highestLevel = ROLE_HIERARCHY[highest.role] || 0;
+                        return currentLevel > highestLevel ? current : highest;
+                    });
+                    return highestRole.role;
+                }
+                
+                return currentUser?.role || 'STUDENT';
+            }
+
+            // Encontrar o role mais alto na modalidade
+            const highestRole = modalityRoles.reduce((highest, current) => {
+                const currentLevel = ROLE_HIERARCHY[current.role] || 0;
+                const highestLevel = ROLE_HIERARCHY[highest.role] || 0;
+                return currentLevel > highestLevel ? current : highest;
+            });
+
+            return highestRole.role;
+        }
+
+        function updateMenuPreview() {
+            const effectiveRole = getEffectiveRole();
+            const selectedModalitySelect = document.getElementById('modalitySelect');
+            const selectedModality = selectedModalitySelect.options[selectedModalitySelect.selectedIndex];
+            
+            // Atualizar indicador de role ativo
+            document.getElementById('activeRole').textContent = effectiveRole;
+            
+            // Atualizar informações de contexto
+            let contextInfo = '';
+            if (selectedModality && selectedModality.value) {
+                const modalityRole = selectedModality.dataset.role;
+                if (modalityRole && modalityRole !== effectiveRole) {
+                    contextInfo = `${selectedModality.textContent} (${modalityRole} nesta modalidade)`;
+                } else {
+                    contextInfo = selectedModality.textContent;
+                }
+            } else {
+                contextInfo = 'Nenhuma modalidade selecionada';
+            }
+            document.getElementById('contextInfo').textContent = contextInfo;
+            
+            // Filtrar itens do menu baseado no role efetivo
+            const menuItemsDiv = document.getElementById('menuItems');
+            menuItemsDiv.innerHTML = '';
+            
+            const visibleItems = MENU_ITEMS.filter(item => {
+                // Verificar se o usuário tem permissão
+                if (!item.roles.includes(effectiveRole)) {
+                    return false;
+                }
+                
+                // Verificar se requer modalidade
+                if (item.requiresModality && !selectedModality?.value) {
+                    return false;
+                }
+                
+                return true;
+            });
+            
+            if (visibleItems.length === 0) {
+                menuItemsDiv.innerHTML = '<div style="opacity: 0.6;">Nenhum item de menu disponível para este role</div>';
+            } else {
+                visibleItems.forEach(item => {
+                    const menuItem = document.createElement('div');
+                    menuItem.className = 'menu-item';
+                    menuItem.innerHTML = `
+                        📋 ${item.label}
+                        <span class="role-indicator role-${effectiveRole.toLowerCase()}">${effectiveRole}</span>
+                    `;
+                    menuItemsDiv.appendChild(menuItem);
+                });
+            }
+        }
+
+        async function testRoleChanges() {
+            const resultDiv = document.getElementById('roleChangeResult');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result info';
+            
+            let testResults = '🔄 Testando mudanças de papel...\n\n';
+            
+            // Testar diferentes modalidades
+            const modalitySelect = document.getElementById('modalitySelect');
+            const originalSelection = modalitySelect.value;
+            
+            for (let i = 0; i < modalitySelect.options.length; i++) {
+                const option = modalitySelect.options[i];
+                if (option.value) {
+                    modalitySelect.value = option.value;
+                    updateMenuPreview();
+                    
+                    const effectiveRole = getEffectiveRole();
+                    const visibleItemsCount = MENU_ITEMS.filter(item => {
+                        return item.roles.includes(effectiveRole) && 
+                               (!item.requiresModality || option.value);
+                    }).length;
+                    
+                    testResults += `📋 ${option.textContent}:\n`;
+                    testResults += `   Role Efetivo: ${effectiveRole}\n`;
+                    testResults += `   Itens de Menu: ${visibleItemsCount}\n\n`;
+                }
+            }
+            
+            // Restaurar seleção original
+            modalitySelect.value = originalSelection;
+            updateMenuPreview();
+            
+            resultDiv.className = 'result success';
+            resultDiv.textContent = testResults + '✅ Teste de mudanças concluído!';
+        }
+
+        async function validatePermissions() {
+            const resultDiv = document.getElementById('permissionResult');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result info';
+            
+            let validationResults = '🔍 Validando permissões do menu...\n\n';
+            
+            const effectiveRole = getEffectiveRole();
+            const selectedModality = document.getElementById('modalitySelect').value;
+            
+            // Validar cada item do menu
+            MENU_ITEMS.forEach(item => {
+                const hasPermission = item.roles.includes(effectiveRole);
+                const hasModality = !item.requiresModality || selectedModality;
+                const shouldBeVisible = hasPermission && hasModality;
+                
+                const status = shouldBeVisible ? '✅' : '❌';
+                validationResults += `${status} ${item.label}:\n`;
+                validationResults += `   Permissão: ${hasPermission ? 'SIM' : 'NÃO'} (requer: ${item.roles.join(', ')})\n`;
+                if (item.requiresModality) {
+                    validationResults += `   Modalidade: ${hasModality ? 'SIM' : 'NÃO'} (requerida)\n`;
+                }
+                validationResults += `\n`;
+            });
+            
+            resultDiv.className = 'result success';
+            resultDiv.textContent = validationResults + '✅ Validação de permissões concluída!';
+        }
+    </script>
+</body>
+</html>

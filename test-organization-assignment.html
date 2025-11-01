@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Atribuição de Organizações</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .success {
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border-color: #bee5eb;
+            color: #0c5460;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        pre {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+        input {
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 300px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste - Atribuição de Organizações</h1>
+        <p>Este teste verifica se a correção do campo 'status' inexistente foi bem-sucedida.</p>
+        
+        <div class="test-section info">
+            <h3>📋 Configuração do Teste</h3>
+            <div>
+                <label>Token GODADMIN:</label>
+                <input type="text" id="token" placeholder="Cole o token do GODADMIN aqui" />
+            </div>
+            <div>
+                <label>User ID:</label>
+                <input type="text" id="userId" placeholder="ID do usuário para teste" />
+            </div>
+            <div>
+                <label>Institution ID:</label>
+                <input type="text" id="institutionId" placeholder="ID da instituição para teste" />
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>🔍 Testes Disponíveis</h3>
+            <button onclick="testListInstitutions()">1. Listar Instituições</button>
+            <button onclick="testAssignOrganization()">2. Atribuir Organização</button>
+            <button onclick="testGetUsers()">3. Listar Usuários</button>
+        </div>
+
+        <div class="test-section">
+            <h3>📊 Resultados dos Testes</h3>
+            <div id="results"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3333';
+        
+        function addResult(title, content, type = 'info') {
+            const resultsDiv = document.getElementById('results');
+            const resultDiv = document.createElement('div');
+            resultDiv.className = `test-section ${type}`;
+            resultDiv.innerHTML = `
+                <h4>${title}</h4>
+                <pre>${content}</pre>
+            `;
+            resultsDiv.appendChild(resultDiv);
+            resultsDiv.scrollTop = resultsDiv.scrollHeight;
+        }
+
+        function getToken() {
+            const token = document.getElementById('token').value.trim();
+            if (!token) {
+                addResult('❌ Erro', 'Token GODADMIN é obrigatório!', 'error');
+                return null;
+            }
+            return token;
+        }
+
+        async function testListInstitutions() {
+            const token = getToken();
+            if (!token) return;
+
+            try {
+                addResult('🔄 Testando', 'Listando instituições disponíveis...', 'info');
+                
+                const response = await fetch(`${API_BASE}/admin/institutions`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    addResult('✅ Sucesso - Listar Instituições', 
+                        `Status: ${response.status}\n` +
+                        `Instituições encontradas: ${data.institutions?.length || 0}\n` +
+                        `Dados: ${JSON.stringify(data, null, 2)}`, 'success');
+                } else {
+                    addResult('❌ Erro - Listar Instituições', 
+                        `Status: ${response.status}\n` +
+                        `Erro: ${JSON.stringify(data, null, 2)}`, 'error');
+                }
+            } catch (error) {
+                addResult('❌ Erro - Listar Instituições', 
+                    `Erro de rede: ${error.message}`, 'error');
+            }
+        }
+
+        async function testAssignOrganization() {
+            const token = getToken();
+            if (!token) return;
+
+            const userId = document.getElementById('userId').value.trim();
+            const institutionId = document.getElementById('institutionId').value.trim();
+
+            if (!userId || !institutionId) {
+                addResult('❌ Erro', 'User ID e Institution ID são obrigatórios!', 'error');
+                return;
+            }
+
+            try {
+                addResult('🔄 Testando', 'Atribuindo organização ao usuário...', 'info');
+                
+                const response = await fetch(`${API_BASE}/admin/users/${userId}/institutions`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        institutionIds: [institutionId]
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    addResult('✅ Sucesso - Atribuir Organização', 
+                        `Status: ${response.status}\n` +
+                        `Mensagem: ${data.message}\n` +
+                        `Instituições: ${JSON.stringify(data.institutions, null, 2)}`, 'success');
+                } else {
+                    addResult('❌ Erro - Atribuir Organização', 
+                        `Status: ${response.status}\n` +
+                        `Erro: ${JSON.stringify(data, null, 2)}`, 'error');
+                }
+            } catch (error) {
+                addResult('❌ Erro - Atribuir Organização', 
+                    `Erro de rede: ${error.message}`, 'error');
+            }
+        }
+
+        async function testGetUsers() {
+            const token = getToken();
+            if (!token) return;
+
+            try {
+                addResult('🔄 Testando', 'Listando usuários...', 'info');
+                
+                const response = await fetch(`${API_BASE}/admin/users`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    addResult('✅ Sucesso - Listar Usuários', 
+                        `Status: ${response.status}\n` +
+                        `Usuários encontrados: ${data.users?.length || 0}\n` +
+                        `Dados: ${JSON.stringify(data, null, 2)}`, 'success');
+                } else {
+                    addResult('❌ Erro - Listar Usuários', 
+                        `Status: ${response.status}\n` +
+                        `Erro: ${JSON.stringify(data, null, 2)}`, 'error');
+                }
+            } catch (error) {
+                addResult('❌ Erro - Listar Usuários', 
+                    `Erro de rede: ${error.message}`, 'error');
+            }
+        }
+
+        // Adicionar instruções iniciais
+        addResult('📝 Instruções', 
+            '1. Cole o token do GODADMIN no campo acima\n' +
+            '2. Obtenha IDs de usuário e instituição usando os botões de listagem\n' +
+            '3. Teste a atribuição de organização\n' +
+            '4. Verifique se não há mais erros de "status" inexistente', 'info');
+    </script>
+</body>
+</html>

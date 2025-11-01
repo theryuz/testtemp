@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug - Combinações Detalhado</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .result {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            white-space: pre-wrap;
+        }
+        .error {
+            background: #ffebee;
+            color: #c62828;
+        }
+        .success {
+            background: #e8f5e8;
+            color: #2e7d32;
+        }
+        button {
+            background: #1976d2;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #1565c0;
+        }
+        .combination {
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 3px;
+            background: white;
+        }
+        .test-section {
+            border: 2px solid #2196f3;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+        }
+        .test-title {
+            font-weight: bold;
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Debug - Combinações Detalhado</h1>
+    
+    <div>
+        <button onclick="testFullFlow()">🔍 Testar Fluxo Completo</button>
+        <button onclick="clearResults()">🗑️ Limpar Resultados</button>
+    </div>
+    
+    <div id="results"></div>
+
+    <script>
+        const API_BASE = 'http://localhost:3333';
+        let globalToken = null;
+        let globalCombinations = [];
+        
+        function addResult(message, isError = false, isTitle = false) {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            
+            if (isTitle) {
+                div.className = 'test-section';
+                div.innerHTML = `<div class="test-title">${message}</div>`;
+            } else {
+                div.className = `result ${isError ? 'error' : 'success'}`;
+                div.innerHTML = message;
+            }
+            
+            results.appendChild(div);
+        }
+        
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+        
+        async function testFullFlow() {
+            try {
+                clearResults();
+                addResult('🔍 TESTE COMPLETO DO FLUXO DE COMBINAÇÕES', false, true);
+                
+                // Passo 1: Login
+                addResult('\n📋 PASSO 1: Fazendo login como GODADMIN...');
+                
+                const loginResponse = await fetch(`${API_BASE}/sessions/password`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'godadmin@meudojo.com',
+                        password: 'godadmin123'
+                    })
+                });
+                
+                if (!loginResponse.ok) {
+                    throw new Error(`Erro no login: ${loginResponse.status}`);
+                }
+                
+                const loginData = await loginResponse.json();
+                globalToken = loginData.token;
+                
+                addResult('✅ Login realizado com sucesso');
+                addResult(`🔑 Token: ${globalToken.substring(0, 50)}...`);
+                
+                // Passo 2: Buscar combinações
+                addResult('\n📋 PASSO 2: Buscando combinações...');
+                
+                const combinationsResponse = await fetch(`${API_BASE}/admin/institution-modality-combinations`, {
+                    headers: {
+                        'Authorization': `Bearer ${globalToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                addResult(`📡 Status da resposta: ${combinationsResponse.status}`);
+                
+                if (!combinationsResponse.ok) {
+                    const errorText = await combinationsResponse.text();
+                    throw new Error(`Erro ao buscar combinações: ${combinationsResponse.status} - ${errorText}`);
+                }
+                
+                const combinationsData = await combinationsResponse.json();
+                globalCombinations = combinationsData.combinations || [];
+                
+                addResult(`✅ Resposta recebida com sucesso`);
+                addResult(`📊 Estrutura da resposta: ${JSON.stringify(combinationsData, null, 2)}`);
+                addResult(`🔢 Total de combinações: ${globalCombinations.length}`);
+                
+                // Passo 3: Analisar cada combinação
+                if (globalCombinations.length > 0) {
+                    addResult('\n📋 PASSO 3: Analisando cada combinação...');
+                    
+                    globalCombinations.forEach((combo, index) => {
+                        addResult(`\n🔍 Combinação ${index + 1}:`);
+                        addResult(`   📍 Institution ID: "${combo.institutionId}" (tipo: ${typeof combo.institutionId})`);
+                        addResult(`   🏢 Institution Name: "${combo.institutionName}"`);
+                        addResult(`   📍 Modality ID: "${combo.modalityId}" (tipo: ${typeof combo.modalityId})`);
+                        addResult(`   🥋 Modality Name: "${combo.modalityName}"`);
+                        addResult(`   🔗 Chave combinada: "${combo.institutionId}-${combo.modalityId}"`);
+                    });
+                } else {
+                    addResult('⚠️ Nenhuma combinação encontrada!', true);
+                }
+                
+                // Passo 4: Simular busca de combinação
+                if (globalCombinations.length > 0) {
+                    addResult('\n📋 PASSO 4: Simulando busca de combinação...');
+                    
+                    const firstCombo = globalCombinations[0];
+                    const searchInstitutionId = firstCombo.institutionId;
+                    const searchModalityId = firstCombo.modalityId;
+                    
+                    addResult(`🔍 Buscando por:`);
+                    addResult(`   Institution ID: "${searchInstitutionId}"`);
+                    addResult(`   Modality ID: "${searchModalityId}"`);
+                    
+                    const foundCombination = globalCombinations.find(
+                        c => c.institutionId === searchInstitutionId && c.modalityId === searchModalityId
+                    );
+                    
+                    if (foundCombination) {
+                        addResult('✅ Combinação encontrada com sucesso!');
+                        addResult(`📋 Resultado: ${JSON.stringify(foundCombination, null, 2)}`);
+                    } else {
+                        addResult('❌ Combinação NÃO encontrada!', true);
+                        addResult('🔍 Comparações realizadas:', true);
+                        globalCombinations.forEach((c, i) => {
+                            const instMatch = c.institutionId === searchInstitutionId;
+                            const modMatch = c.modalityId === searchModalityId;
+                            addResult(`   ${i + 1}: inst(${instMatch}) mod(${modMatch}) - "${c.institutionId}" vs "${searchInstitutionId}" | "${c.modalityId}" vs "${searchModalityId}"`, true);
+                        });
+                    }
+                }
+                
+                // Passo 5: Testar diferentes tipos de busca
+                if (globalCombinations.length > 0) {
+                    addResult('\n📋 PASSO 5: Testando diferentes métodos de busca...');
+                    
+                    const testCombo = globalCombinations[0];
+                    
+                    // Teste 1: Busca exata
+                    const exactMatch = globalCombinations.find(c => 
+                        c.institutionId === testCombo.institutionId && 
+                        c.modalityId === testCombo.modalityId
+                    );
+                    addResult(`🔍 Busca exata: ${exactMatch ? '✅ Encontrada' : '❌ Não encontrada'}`);
+                    
+                    // Teste 2: Busca com trim
+                    const trimMatch = globalCombinations.find(c => 
+                        c.institutionId.trim() === testCombo.institutionId.trim() && 
+                        c.modalityId.trim() === testCombo.modalityId.trim()
+                    );
+                    addResult(`🔍 Busca com trim: ${trimMatch ? '✅ Encontrada' : '❌ Não encontrada'}`);
+                    
+                    // Teste 3: Busca case insensitive
+                    const caseMatch = globalCombinations.find(c => 
+                        c.institutionId.toLowerCase() === testCombo.institutionId.toLowerCase() && 
+                        c.modalityId.toLowerCase() === testCombo.modalityId.toLowerCase()
+                    );
+                    addResult(`🔍 Busca case insensitive: ${caseMatch ? '✅ Encontrada' : '❌ Não encontrada'}`);
+                }
+                
+                addResult('\n🎉 TESTE COMPLETO FINALIZADO!');
+                
+            } catch (error) {
+                console.error('Erro:', error);
+                addResult(`❌ Erro: ${error.message}`, true);
+            }
+        }
+    </script>
+</body>
+</html>

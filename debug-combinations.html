@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Debug - Combinações Instituição-Modalidade</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+      .result {
+        background: #f5f5f5;
+        padding: 15px;
+        border-radius: 5px;
+        margin: 10px 0;
+      }
+      .error {
+        background: #ffebee;
+        color: #c62828;
+      }
+      .success {
+        background: #e8f5e8;
+        color: #2e7d32;
+      }
+      .warning {
+        background: #fff3e0;
+        color: #f57c00;
+      }
+      button {
+        background: #1976d2;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 5px;
+        cursor: pointer;
+        margin: 5px;
+      }
+      button:hover {
+        background: #1565c0;
+      }
+      .combination {
+        border: 1px solid #ddd;
+        padding: 10px;
+        margin: 5px 0;
+        border-radius: 3px;
+      }
+      .debug-info {
+        background: #e3f2fd;
+        padding: 10px;
+        border-radius: 5px;
+        margin: 10px 0;
+        font-family: monospace;
+        font-size: 12px;
+      }
+      .test-section {
+        border: 2px solid #ddd;
+        padding: 15px;
+        margin: 20px 0;
+        border-radius: 8px;
+      }
+      .test-section h3 {
+        margin-top: 0;
+        color: #1976d2;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Debug - Combinações Instituição-Modalidade</h1>
+
+    <div class="test-section">
+      <h3>1. Teste de Login e Autenticação</h3>
+      <button onclick="testLogin()">Testar Login GODADMIN</button>
+      <div id="login-results"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>2. Teste de Carregamento de Combinações</h3>
+      <button onclick="testLoadCombinations()">Carregar Combinações</button>
+      <div id="combinations-results"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>3. Simulação do Erro</h3>
+      <button onclick="simulateError()">Simular Cenário de Erro</button>
+      <div id="error-simulation-results"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>4. Teste de Validação de Combinações</h3>
+      <button onclick="testValidation()">Testar Validação</button>
+      <div id="validation-results"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>5. Logs de Debug</h3>
+      <button onclick="clearLogs()">Limpar Logs</button>
+      <div id="debug-logs"></div>
+    </div>
+
+    <script>
+      const API_BASE = "http://localhost:3333";
+      let globalToken = null;
+      let globalCombinations = [];
+
+      function addResult(containerId, message, type = "success") {
+        const container = document.getElementById(containerId);
+        const div = document.createElement("div");
+        div.className = `result ${type}`;
+        div.innerHTML = message;
+        container.appendChild(div);
+      }
+
+      function addDebugLog(message) {
+        const timestamp = new Date().toLocaleTimeString();
+        addResult("debug-logs", `[${timestamp}] ${message}`, "debug-info");
+      }
+
+      function clearLogs() {
+        document.getElementById("debug-logs").innerHTML = "";
+      }
+
+      async function testLogin() {
+        try {
+          document.getElementById("login-results").innerHTML = "";
+          addResult("login-results", "🔄 Testando login...");
+          addDebugLog("Iniciando teste de login");
+
+          const response = await fetch(`${API_BASE}/sessions/password`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              email: "godadmin@meudojo.com",
+              password: "godadmin123",
+            }),
+          });
+
+          addDebugLog(`Login response status: ${response.status}`);
+
+          if (!response.ok) {
+            throw new Error(`Erro no login: ${response.status}`);
+          }
+
+          const data = await response.json();
+          globalToken = data.token;
+
+          addResult("login-results", "✅ Login realizado com sucesso");
+          addResult(
+            "login-results",
+            `Token: ${globalToken.substring(0, 50)}...`
+          );
+          addDebugLog("Token salvo globalmente");
+        } catch (error) {
+          addDebugLog(`Erro no login: ${error.message}`);
+          addResult("login-results", `❌ Erro: ${error.message}`, "error");
+        }
+      }
+
+      async function testLoadCombinations() {
+        try {
+          document.getElementById("combinations-results").innerHTML = "";
+
+          if (!globalToken) {
+            addResult(
+              "combinations-results",
+              "⚠️ Faça login primeiro",
+              "warning"
+            );
+            return;
+          }
+
+          addResult("combinations-results", "🔄 Carregando combinações...");
+          addDebugLog("Iniciando carregamento de combinações");
+
+          const response = await fetch(
+            `${API_BASE}/admin/institution-modality-combinations`,
+            {
+              headers: {
+                Authorization: `Bearer ${globalToken}`,
+                "Content-Type": "application/json",
+              },
+            }
+          );
+
+          addDebugLog(`Combinations response status: ${response.status}`);
+
+          if (!response.ok) {
+            throw new Error(`Erro ao buscar combinações: ${response.status}`);
+          }
+
+          const data = await response.json();
+          globalCombinations = data.combinations || [];
+
+          addResult(
+            "combinations-results",
+            `✅ ${globalCombinations.length} combinações carregadas`
+          );
+          addDebugLog(`Combinações carregadas: ${globalCombinations.length}`);
+
+          // Mostrar as combinações
+          if (globalCombinations.length > 0) {
+            let combinationsHtml = "<h4>Combinações encontradas:</h4>";
+            globalCombinations.forEach((combo, index) => {
+              combinationsHtml += `
+                            <div class="combination">
+                                <strong>Combinação ${index + 1}:</strong><br>
+                                <strong>Instituição:</strong> ${combo.institutionName} (ID: ${combo.institutionId})<br>
+                                <strong>Modalidade:</strong> ${combo.modalityName} (ID: ${combo.modalityId})
+                            </div>
+                        `;
+              addDebugLog(
+                `Combo ${index + 1}: ${combo.institutionName} + ${combo.modalityName}`
+              );
+            });
+            addResult("combinations-results", combinationsHtml);
+          } else {
+            addResult(
+              "combinations-results",
+              "⚠️ Nenhuma combinação encontrada",
+              "warning"
+            );
+          }
+        } catch (error) {
+          addDebugLog(`Erro ao carregar combinações: ${error.message}`);
+          addResult(
+            "combinations-results",
+            `❌ Erro: ${error.message}`,
+            "error"
+          );
+        }
+      }
+
+      async function simulateError() {
+        try {
+          document.getElementById("error-simulation-results").innerHTML = "";
+
+          if (globalCombinations.length === 0) {
+            addResult(
+              "error-simulation-results",
+              "⚠️ Carregue as combinações primeiro",
+              "warning"
+            );
+            return;
+          }
+
+          addResult(
+            "error-simulation-results",
+            "🔄 Simulando cenário de erro..."
+          );
+          addDebugLog("Iniciando simulação de erro");
+
+          // Simular a lógica do ManageContextualRolesModal
+          const newRole = {
+            institutionId: globalCombinations[0].institutionId,
+            modalityId: globalCombinations[0].modalityId,
+            role: "INSTRUCTOR",
+          };
+
+          addDebugLog(
+            `Testando combinação: ${newRole.institutionId} + ${newRole.modalityId}`
+          );
+
+          // Simular a busca da combinação
+          const combination = globalCombinations.find(
+            (c) =>
+              c.institutionId === newRole.institutionId &&
+              c.modalityId === newRole.modalityId
+          );
+
+          if (!combination) {
+            addResult(
+              "error-simulation-results",
+              "❌ ERRO REPRODUZIDO: Combinação de instituição e modalidade não encontrada",
+              "error"
+            );
+            addDebugLog("ERRO: Combinação não encontrada na busca");
+          } else {
+            addResult(
+              "error-simulation-results",
+              "✅ Combinação encontrada com sucesso"
+            );
+            addResult(
+              "error-simulation-results",
+              `Instituição: ${combination.institutionName}, Modalidade: ${combination.modalityName}`
+            );
+            addDebugLog("Combinação encontrada com sucesso");
+          }
+        } catch (error) {
+          addDebugLog(`Erro na simulação: ${error.message}`);
+          addResult(
+            "error-simulation-results",
+            `❌ Erro: ${error.message}`,
+            "error"
+          );
+        }
+      }
+
+      async function testValidation() {
+        try {
+          document.getElementById("validation-results").innerHTML = "";
+
+          if (globalCombinations.length === 0) {
+            addResult(
+              "validation-results",
+              "⚠️ Carregue as combinações primeiro",
+              "warning"
+            );
+            return;
+          }
+
+          addResult("validation-results", "🔄 Testando validação...");
+          addDebugLog("Iniciando teste de validação");
+
+          // Teste 1: Combinação válida
+          const validCombo = globalCombinations[0];
+          const foundValid = globalCombinations.find(
+            (c) =>
+              c.institutionId === validCombo.institutionId &&
+              c.modalityId === validCombo.modalityId
+          );
+
+          if (foundValid) {
+            addResult(
+              "validation-results",
+              "✅ Teste 1 PASSOU: Combinação válida encontrada"
+            );
+            addDebugLog("Teste 1: Combinação válida - PASSOU");
+          } else {
+            addResult(
+              "validation-results",
+              "❌ Teste 1 FALHOU: Combinação válida não encontrada",
+              "error"
+            );
+            addDebugLog("Teste 1: Combinação válida - FALHOU");
+          }
+
+          // Teste 2: Combinação inválida
+          const invalidCombo = {
+            institutionId: "invalid-id",
+            modalityId: "invalid-id",
+          };
+
+          const foundInvalid = globalCombinations.find(
+            (c) =>
+              c.institutionId === invalidCombo.institutionId &&
+              c.modalityId === invalidCombo.modalityId
+          );
+
+          if (!foundInvalid) {
+            addResult(
+              "validation-results",
+              "✅ Teste 2 PASSOU: Combinação inválida não encontrada (correto)"
+            );
+            addDebugLog("Teste 2: Combinação inválida - PASSOU");
+          } else {
+            addResult(
+              "validation-results",
+              "❌ Teste 2 FALHOU: Combinação inválida foi encontrada",
+              "error"
+            );
+            addDebugLog("Teste 2: Combinação inválida - FALHOU");
+          }
+
+          // Teste 3: Verificar tipos de dados
+          addResult("validation-results", `📊 Tipos de dados:`);
+          addResult(
+            "validation-results",
+            `- institutionId tipo: ${typeof validCombo.institutionId}`
+          );
+          addResult(
+            "validation-results",
+            `- modalityId tipo: ${typeof validCombo.modalityId}`
+          );
+          addResult(
+            "validation-results",
+            `- institutionName tipo: ${typeof validCombo.institutionName}`
+          );
+          addResult(
+            "validation-results",
+            `- modalityName tipo: ${typeof validCombo.modalityName}`
+          );
+
+          addDebugLog(
+            `Tipos: institutionId=${typeof validCombo.institutionId}, modalityId=${typeof validCombo.modalityId}`
+          );
+        } catch (error) {
+          addDebugLog(`Erro na validação: ${error.message}`);
+          addResult("validation-results", `❌ Erro: ${error.message}`, "error");
+        }
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "extends": "@meudojo/tsconfig/node.json",
+  "include": ["src/**/*", "src/@types/*.d.ts"],
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "typeRoots": ["./node_modules/@types", "./src/@types"]
+  }
+}
